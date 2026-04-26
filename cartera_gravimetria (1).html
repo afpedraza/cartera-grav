@@ -1,0 +1,1465 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Cartera Gravimétrica</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap');
+
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #22263a;
+    --border: #2e3350;
+    --accent: #4fc3f7;
+    --accent2: #81c784;
+    --warn: #ffb74d;
+    --danger: #ef5350;
+    --text: #e8eaf6;
+    --text2: #8892b0;
+    --base-color: #ffd54f;
+    --mono: 'Space Mono', monospace;
+    --sans: 'IBM Plex Sans', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    overscroll-behavior: none;
+  }
+
+  /* ── HEADER ── */
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  header .logo {
+    width: 36px; height: 36px;
+    background: var(--accent);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--mono);
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--bg);
+    flex-shrink: 0;
+  }
+  header h1 {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: 0.05em;
+  }
+  header p {
+    font-size: 11px;
+    color: var(--text2);
+  }
+  .header-status {
+    margin-left: auto;
+    text-align: right;
+  }
+  .status-dot {
+    display: inline-block;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--danger);
+    margin-right: 4px;
+    animation: pulse 2s infinite;
+  }
+  .status-dot.active { background: var(--accent2); }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  /* ── MAIN LAYOUT ── */
+  main {
+    max-width: 600px;
+    margin: 0 auto;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+  }
+  .card-title {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text2);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-title span { color: var(--accent); }
+
+  /* ── CAMPAIGN CONFIG ── */
+  .config-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .field.full { grid-column: 1 / -1; }
+  label {
+    font-size: 11px;
+    color: var(--text2);
+    font-weight: 500;
+    letter-spacing: 0.03em;
+  }
+  input, select {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 13px;
+    padding: 9px 12px;
+    width: 100%;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  input:focus, select:focus { border-color: var(--accent); }
+  input[readonly] { color: var(--accent); cursor: default; }
+
+  /* ── GPS PANEL ── */
+  .gps-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .gps-val {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    text-align: center;
+  }
+  .gps-val .lbl { font-size: 10px; color: var(--text2); margin-bottom: 4px; }
+  .gps-val .val {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--accent);
+    word-break: break-all;
+  }
+  .gps-val .val.warn { color: var(--warn); }
+  .gps-error {
+    background: rgba(239,83,80,0.1);
+    border: 1px solid var(--danger);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 12px;
+    color: #ef9a9a;
+    margin-bottom: 10px;
+    display: none;
+  }
+  .gps-manual {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    margin-top: 10px;
+    display: none;
+  }
+  .gps-manual.visible { display: block; }
+  .gps-manual-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+
+  /* ── BUTTONS ── */
+  .btn {
+    border: none;
+    border-radius: 10px;
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 700;
+    padding: 13px 18px;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.03em;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: var(--accent); color: var(--bg); }
+  .btn-primary:hover { background: #81d4fa; }
+  .btn-base { background: var(--base-color); color: var(--bg); }
+  .btn-base:hover { background: #ffe082; }
+  .btn-success { background: var(--accent2); color: var(--bg); }
+  .btn-success:hover { background: #a5d6a7; }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-outline {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text2);
+  }
+  .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .btn-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+
+  /* ── IGAC PANEL ── */
+  .igac-result {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    margin-top: 10px;
+    display: none;
+  }
+  .igac-result.visible { display: block; }
+  .igac-result .ig-name {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--base-color);
+    margin-bottom: 6px;
+  }
+  .igac-result .ig-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .ig-item { font-size: 11px; color: var(--text2); }
+  .ig-item strong { display: block; font-family: var(--mono); font-size: 12px; color: var(--text); }
+
+  /* ── ENTRY FORM ── */
+  .entry-form {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  /* ── CALCULATIONS DISPLAY ── */
+  .calcs-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .calc-item {
+    background: var(--surface2);
+    border-radius: 8px;
+    padding: 10px;
+    border-left: 3px solid var(--border);
+  }
+  .calc-item.accent { border-left-color: var(--accent); }
+  .calc-item.green { border-left-color: var(--accent2); }
+  .calc-item.warn { border-left-color: var(--warn); }
+  .calc-item.base { border-left-color: var(--base-color); }
+  .calc-item .clbl { font-size: 10px; color: var(--text2); margin-bottom: 3px; }
+  .calc-item .cval {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text);
+  }
+
+  /* ── TABLE ── */
+  .table-wrap {
+    overflow-x: auto;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11px;
+    min-width: 800px;
+  }
+  thead tr { background: var(--surface2); }
+  th {
+    padding: 8px 10px;
+    text-align: right;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text2);
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  th:first-child { text-align: left; }
+  td {
+    padding: 7px 10px;
+    text-align: right;
+    font-family: var(--mono);
+    font-size: 11px;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  td:first-child { text-align: left; color: var(--accent); font-weight: 700; }
+  tr.base-row td { background: rgba(255,213,79,0.07); }
+  tr.base-row td:first-child { color: var(--base-color); }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(79,195,247,0.04); }
+  .neg { color: #ef9a9a !important; }
+  .pos { color: #a5d6a7 !important; }
+
+  /* ── DERIVE PANEL ── */
+  .derive-info {
+    background: var(--surface2);
+    border-radius: 8px;
+    padding: 12px;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .di { text-align: center; }
+  .di .dl { font-size: 10px; color: var(--text2); margin-bottom: 3px; }
+  .di .dv { font-family: var(--mono); font-size: 13px; color: var(--warn); }
+
+  /* ── MODAL ── */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 200;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+    width: 100%;
+    max-width: 340px;
+  }
+  .modal h3 {
+    font-family: var(--mono);
+    font-size: 14px;
+    color: var(--accent);
+    margin-bottom: 16px;
+  }
+  .modal-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+
+  /* ── TOAST ── */
+  .toast {
+    position: fixed;
+    bottom: 24px; left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--accent2);
+    color: var(--bg);
+    padding: 12px 20px;
+    border-radius: 24px;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    z-index: 300;
+    transition: transform 0.3s ease;
+    white-space: nowrap;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+  .toast.error { background: var(--danger); color: #fff; }
+
+  /* ── TABS ── */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    background: var(--surface2);
+    border-radius: 10px;
+    padding: 4px;
+  }
+  .tab {
+    flex: 1;
+    padding: 9px;
+    border: none;
+    background: transparent;
+    color: var(--text2);
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.03em;
+  }
+  .tab.active { background: var(--surface); color: var(--accent); }
+
+  /* ── SECTION HIDE ── */
+  .section { display: none; }
+  .section.active { display: flex; flex-direction: column; gap: 16px; }
+
+  /* ── EMPTY STATE ── */
+  .empty {
+    text-align: center;
+    padding: 32px 16px;
+    color: var(--text2);
+    font-size: 13px;
+  }
+  .empty .ico { font-size: 36px; margin-bottom: 8px; }
+
+  /* ── BADGE ── */
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 20px;
+    font-size: 10px;
+    font-family: var(--mono);
+    font-weight: 700;
+  }
+  .badge-base { background: rgba(255,213,79,0.15); color: var(--base-color); }
+  .badge-ok { background: rgba(129,199,132,0.15); color: var(--accent2); }
+  .badge-warn { background: rgba(255,183,77,0.15); color: var(--warn); }
+
+  .separator { height: 1px; background: var(--border); }
+  .small { font-size: 11px; color: var(--text2); }
+  .loading { color: var(--text2); font-size: 12px; font-family: var(--mono); }
+
+  @media (max-width: 380px) {
+    .config-grid { grid-template-columns: 1fr; }
+    .calcs-grid { grid-template-columns: 1fr; }
+    .btn-row { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">CG</div>
+  <div>
+    <h1>CARTERA GRAVIMÉTRICA</h1>
+    <p id="campaignName">Sin campaña activa</p>
+  </div>
+  <div class="header-status">
+    <div style="font-size:10px; color:var(--text2)">
+      <span class="status-dot" id="gpsStatusDot"></span>
+      <span id="gpsStatusTxt">GPS —</span>
+    </div>
+    <div style="font-size:10px; color:var(--text2); margin-top:2px" id="clockDisplay">--:--:--</div>
+  </div>
+</header>
+
+<main>
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('captura')">📍 Captura</button>
+    <button class="tab" onclick="switchTab('datos')">📋 Datos</button>
+    <button class="tab" onclick="switchTab('config')">⚙️ Config</button>
+  </div>
+
+  <!-- ═══════ TAB: CONFIG ═══════ -->
+  <div class="section" id="tab-config">
+    <div class="card">
+      <div class="card-title">⚙️ Configuración de <span>Campaña</span></div>
+      <div class="config-grid">
+        <div class="field full">
+          <label>Nombre de campaña</label>
+          <input type="text" id="cfgName" placeholder="Ej: Perfil_Norte_2025" value="Campaña_Grav_01">
+        </div>
+        <div class="field">
+          <label>Densidad Bouguer (kg/m³)</label>
+          <input type="number" id="cfgDensidad" value="2670" step="10">
+        </div>
+        <div class="field">
+          <label>Modelo teórico</label>
+          <select id="cfgModelo">
+            <option value="wgs84">WGS84</option>
+            <option value="grs80">GRS80</option>
+          </select>
+        </div>
+        <div class="field full">
+          <label>Operador</label>
+          <input type="text" id="cfgOperador" placeholder="Nombre del operador">
+        </div>
+      </div>
+      <div style="margin-top:14px">
+        <button class="btn btn-primary" onclick="saveCampaignConfig()">💾 Guardar configuración</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════ TAB: CAPTURA ═══════ -->
+  <div class="section active" id="tab-captura">
+
+    <!-- GPS -->
+    <div class="card">
+      <div class="card-title">🛰️ Posición <span>GPS</span>
+        <span id="gpsModeBadge" class="badge" style="margin-left:auto; background:rgba(136,146,176,0.15); color:var(--text2)">INACTIVO</span>
+      </div>
+      <div id="gpsError" class="gps-error"></div>
+      <div class="gps-grid">
+        <div class="gps-val">
+          <div class="lbl">LAT (°)</div>
+          <div class="val" id="gpsLat">—</div>
+        </div>
+        <div class="gps-val">
+          <div class="lbl">LON (°)</div>
+          <div class="val" id="gpsLon">—</div>
+        </div>
+        <div class="gps-val">
+          <div class="lbl">ALT (m)</div>
+          <div class="val" id="gpsAlt">—</div>
+        </div>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center; margin-bottom:10px">
+        <div class="small">Precisión: <span id="gpsAcc" style="font-family:var(--mono); color:var(--warn)">—</span> m</div>
+        <div class="small" style="margin-left:auto" id="gpsAge">—</div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-outline" onclick="refreshGPS()" style="font-size:12px; padding:9px" id="btnGPS">
+          🔄 Obtener GPS
+        </button>
+        <button class="btn btn-outline" onclick="toggleManualGPS()" style="font-size:12px; padding:9px" id="btnToggleManual">
+          🔼 Ocultar entrada manual
+        </button>
+      </div>
+
+      <!-- Entrada manual de coordenadas -->
+      <div class="gps-manual visible" id="gpsManual">
+        <div style="font-size:11px; color:var(--warn); margin-bottom:8px">
+          ⚠️ Modo manual — use cuando el GPS no esté disponible (archivo local, sin permiso, etc.)
+        </div>
+        <div class="gps-manual-grid">
+          <div class="field">
+            <label>LAT (°decimal)</label>
+            <input type="number" id="manLat" placeholder="4.601778" step="0.0000001">
+          </div>
+          <div class="field">
+            <label>LON (°decimal)</label>
+            <input type="number" id="manLon" placeholder="-74.066389" step="0.0000001">
+          </div>
+          <div class="field">
+            <label>ALT (m)</label>
+            <input type="number" id="manAlt" placeholder="2666" step="0.1">
+          </div>
+        </div>
+        <button class="btn btn-primary" style="font-size:12px; padding:10px" onclick="aplicarManualGPS()">
+          ✅ Aplicar coordenadas
+        </button>
+      </div>
+    </div>
+
+    <!-- IGAC lookup -->
+    <div class="card">
+      <div class="card-title">🏛️ Base <span>IGAC</span></div>
+
+      <!-- Manual input — siempre visible -->
+      <div class="field" style="margin-bottom:12px">
+        <label>g IGAC de la base (mGal) — ingrese directamente</label>
+        <div style="display:flex; gap:8px">
+          <input type="number" id="gIGAC" placeholder="Ej: 977412.000" step="0.001" style="flex:1">
+          <button class="btn btn-base" style="width:auto; padding:9px 14px; font-size:12px" onclick="openManualIGAC()">✅ Aplicar</button>
+        </div>
+      </div>
+
+      <div id="igacManualPanel" style="display:none; background:rgba(255,183,77,0.08); border:1px solid rgba(255,183,77,0.3); border-radius:8px; padding:10px; margin-bottom:10px; font-size:11px; color:var(--warn)">
+        ⚠️ La consulta automática no está disponible desde archivo local. Ingrese el valor g del vértice IGAC más cercano directamente en el campo de arriba.
+      </div>
+
+      <!-- API button — secundario -->
+      <button class="btn btn-outline" onclick="buscarIGAC()" id="btnIGAC" style="font-size:12px; padding:9px; margin-bottom:8px">
+        🔍 Buscar vértice cercano (requiere internet)
+      </button>
+
+      <div class="igac-result" id="igacResult">
+        <div class="ig-name" id="igacNombre">—</div>
+        <div class="ig-grid">
+          <div class="ig-item"><span class="lbl">Gravedad</span><strong id="igacGrav">—</strong></div>
+          <div class="ig-item"><span class="lbl">Orden</span><strong id="igacOrden">—</strong></div>
+          <div class="ig-item"><span class="lbl">Distancia</span><strong id="igacDist">—</strong></div>
+          <div class="ig-item"><span class="lbl">Municipio</span><strong id="igacMun">—</strong></div>
+          <div class="ig-item"><span class="lbl">Ajuste</span><strong id="igacAjuste">—</strong></div>
+          <div class="ig-item"><span class="lbl">Precisión</span><strong id="igacStd">—</strong></div>
+        </div>
+        <button class="btn btn-base" style="margin-top:10px; font-size:12px; padding:10px" onclick="usarIGAC()">
+          ✅ Usar este valor
+        </button>
+      </div>
+    </div>
+
+    <!-- Tomar dato -->
+    <div class="card">
+      <div class="card-title">📝 Registrar <span>Estación</span></div>
+      <div class="entry-form">
+        <div class="field full">
+          <label>Nombre del punto</label>
+          <input type="text" id="entNombre" placeholder="Ej: P1.1" id="entNombre">
+        </div>
+        <div class="field">
+          <label>GRAV CG-5 (mGal)</label>
+          <input type="number" id="entGrav" placeholder="1438.855" step="0.001">
+        </div>
+        <div class="field">
+          <label>SD (mGal)</label>
+          <input type="number" id="entSD" placeholder="0.041" step="0.001">
+        </div>
+      </div>
+
+      <!-- Cálculos en tiempo real -->
+      <div class="calcs-grid" id="calcPreview" style="display:none">
+        <div class="calc-item accent">
+          <div class="clbl">Lat (rad)</div>
+          <div class="cval" id="calcLatRad">—</div>
+        </div>
+        <div class="calc-item accent">
+          <div class="clbl">Lon (rad)</div>
+          <div class="cval" id="calcLonRad">—</div>
+        </div>
+        <div class="calc-item">
+          <div class="clbl">Hora (decimal h)</div>
+          <div class="cval" id="calcHora">—</div>
+        </div>
+        <div class="calc-item">
+          <div class="clbl">Δt desde base (h)</div>
+          <div class="cval" id="calcTiempo">—</div>
+        </div>
+        <div class="calc-item warn">
+          <div class="clbl">g Teórica (mGal)</div>
+          <div class="cval" id="calcGTeorica">—</div>
+        </div>
+        <div class="calc-item warn">
+          <div class="clbl">Corr. Aire Libre (mGal)</div>
+          <div class="cval" id="calcCAL">—</div>
+        </div>
+        <div class="calc-item">
+          <div class="clbl">Corr. Bouguer (mGal)</div>
+          <div class="cval" id="calcCB">—</div>
+        </div>
+        <div class="calc-item">
+          <div class="clbl">DALT (m)</div>
+          <div class="cval" id="calcDALT">—</div>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:6px; margin-top:14px; flex-direction:column">
+        <div class="btn-row">
+          <button class="btn btn-base" onclick="tomarBase()" id="btnBase">⭐ Tomar BASE</button>
+          <button class="btn btn-primary" onclick="tomarEstacion()" id="btnEst">📍 Tomar ESTACIÓN</button>
+        </div>
+        <button class="btn btn-outline" style="font-size:12px; padding:9px" onclick="previewCalcs()">
+          🧮 Ver cálculos antes de guardar
+        </button>
+      </div>
+    </div>
+
+    <!-- Deriva -->
+    <div class="card" id="deriveCard" style="display:none">
+      <div class="card-title">📉 Deriva <span>Instrumental</span></div>
+      <div class="derive-info">
+        <div class="di">
+          <div class="dl">Constante</div>
+          <div class="dv" id="deriveConst">—</div>
+          <div class="dl" style="margin-top:2px">mGal/h</div>
+        </div>
+        <div class="di">
+          <div class="dl">Base inicial</div>
+          <div class="dv" id="deriveB0">—</div>
+        </div>
+        <div class="di">
+          <div class="dl">Base final</div>
+          <div class="dv" id="deriveB1">—</div>
+        </div>
+      </div>
+      <p class="small" style="margin-top:8px; text-align:center">
+        Basado en la primera y última BASE registradas
+      </p>
+    </div>
+
+    <!-- Finalizar -->
+    <div class="card">
+      <div class="card-title">🏁 Campaña</div>
+      <div class="btn-row">
+        <button class="btn btn-success" onclick="exportarCSV()">📥 Exportar CSV</button>
+        <button class="btn btn-danger" onclick="confirmarLimpiar()">🗑️ Nueva campaña</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════ TAB: DATOS ═══════ -->
+  <div class="section" id="tab-datos">
+    <div class="card">
+      <div class="card-title">📋 Estaciones <span>Registradas</span>
+        <span id="countBadge" class="badge badge-ok" style="margin-left:auto">0 puntos</span>
+      </div>
+      <div id="tableContainer">
+        <div class="empty"><div class="ico">🗺️</div>Aún no hay estaciones registradas.<br>Ve a Captura para comenzar.</div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- MODAL confirmar base -->
+<div class="modal-overlay" id="modalBase">
+  <div class="modal">
+    <h3>⭐ Registrar BASE</h3>
+    <p style="font-size:13px; color:var(--text2); line-height:1.6">
+      Las bases se usan para calcular la <strong style="color:var(--base-color)">deriva instrumental</strong>.
+      La primera base define el tiempo cero y vincula el valor IGAC.
+    </p>
+    <p style="font-size:12px; color:var(--text2); margin-top:8px">
+      ¿Confirmar registro de base con GRAV = <strong style="color:var(--base-color)" id="modalGravVal">—</strong> mGal?
+    </p>
+    <div class="modal-btns">
+      <button class="btn btn-outline" onclick="closeModal('modalBase')">Cancelar</button>
+      <button class="btn btn-base" onclick="confirmarBase()">✅ Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL limpiar -->
+<div class="modal-overlay" id="modalLimpiar">
+  <div class="modal">
+    <h3>⚠️ Nueva campaña</h3>
+    <p style="font-size:13px; color:var(--text2); line-height:1.6">
+      Esto borrará <strong>todos los datos</strong> de la campaña actual. Asegúrese de haber exportado el CSV antes.
+    </p>
+    <div class="modal-btns">
+      <button class="btn btn-outline" onclick="closeModal('modalLimpiar')">Cancelar</button>
+      <button class="btn btn-danger" onclick="limpiarCampana()">🗑️ Borrar todo</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════
+let state = {
+  campaign: { name: 'Campaña_Grav_01', densidad: 2670, modelo: 'wgs84', operador: '' },
+  gps: { lat: null, lon: null, alt: null, acc: null, time: null },
+  gIGAC: null,
+  stations: [],   // array of station objects
+  baseTime0: null // hora decimal de la primera base
+};
+
+// Load from localStorage
+try {
+  const saved = localStorage.getItem('carteraGrav');
+  if (saved) state = JSON.parse(saved);
+} catch(e) {}
+
+function saveState() {
+  try { localStorage.setItem('carteraGrav', JSON.stringify(state)); } catch(e) {}
+}
+
+// ═══════════════════════════════════════════════════════
+// CLOCK
+// ═══════════════════════════════════════════════════════
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clockDisplay').textContent =
+    now.toTimeString().slice(0,8);
+  // update calculos preview if visible
+  if (document.getElementById('calcHora').textContent !== '—') previewCalcs(true);
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ═══════════════════════════════════════════════════════
+// TABS
+// ═══════════════════════════════════════════════════════
+function switchTab(name) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  event.target.classList.add('active');
+  if (name === 'datos') renderTable();
+}
+
+// ═══════════════════════════════════════════════════════
+// GPS — robusto con watchPosition, fallback manual, diagnóstico
+// ═══════════════════════════════════════════════════════
+let gpsWatchId = null;
+let gpsAttempts = 0;
+
+function setGPSBadge(txt, color) {
+  const b = document.getElementById('gpsModeBadge');
+  b.textContent = txt;
+  b.style.background = `rgba(${color},0.15)`;
+  b.style.color = `rgb(${color})`;
+}
+
+function showGPSError(msg) {
+  const el = document.getElementById('gpsError');
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+function hideGPSError() {
+  document.getElementById('gpsError').style.display = 'none';
+}
+
+function refreshGPS() {
+  if (!navigator.geolocation) {
+    showGPSError('❌ Geolocalización no disponible en este navegador.');
+    setGPSBadge('NO DISP.', '239,83,80');
+    return;
+  }
+
+  // Check permission state first if API available
+  if (navigator.permissions) {
+    navigator.permissions.query({ name: 'geolocation' }).then(result => {
+      if (result.state === 'denied') {
+        showGPSError(
+          '🔒 Permiso DENEGADO. El diálogo no aparecerá automáticamente.\n\n' +
+          '➡️ Brave: toque el ícono 🦁 en la barra de dirección → baje Shields\n' +
+          '➡️ O vaya a Configuración → Privacidad → Configuración del sitio → Ubicación → busque este archivo y cámbielo a Permitir\n' +
+          '➡️ O use "✏️ Ingresar manual" para continuar sin GPS.'
+        );
+        setGPSBadge('DENEGADO', '239,83,80');
+        document.getElementById('gpsManual').classList.add('visible');
+        return;
+      }
+      if (result.state === 'prompt') {
+        // Permission dialog WILL appear — proceed
+        solicitarGPS();
+        return;
+      }
+      if (result.state === 'granted') {
+        solicitarGPS();
+        return;
+      }
+    }).catch(() => {
+      // Permissions API failed — try anyway
+      solicitarGPS();
+    });
+  } else {
+    // No Permissions API — try directly
+    solicitarGPS();
+  }
+}
+
+function solicitarGPS() {
+  if (gpsWatchId !== null) {
+    navigator.geolocation.clearWatch(gpsWatchId);
+    gpsWatchId = null;
+  }
+
+  const btn = document.getElementById('btnGPS');
+  btn.textContent = '⏳ Esperando permiso…';
+  btn.disabled = true;
+  hideGPSError();
+  setGPSBadge('BUSCANDO…', '79,195,247');
+  gpsAttempts = 0;
+
+  navigator.geolocation.getCurrentPosition(
+    onGPSSuccess,
+    onGPSError,
+    { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+  );
+
+  gpsWatchId = navigator.geolocation.watchPosition(
+    onGPSSuccess,
+    onGPSErrorWatch,
+    { enableHighAccuracy: true, timeout: 20000, maximumAge: 5000 }
+  );
+}
+
+function onGPSSuccess(pos) {
+  hideGPSError();
+  state.gps = {
+    lat: pos.coords.latitude,
+    lon: pos.coords.longitude,
+    alt: pos.coords.altitude !== null ? pos.coords.altitude : null,
+    acc: pos.coords.accuracy,
+    altAcc: pos.coords.altitudeAccuracy,
+    time: new Date()
+  };
+  updateGPSDisplay();
+  document.getElementById('gpsStatusDot').classList.add('active');
+  document.getElementById('gpsStatusTxt').textContent = 'GPS ✓';
+
+  const acc = pos.coords.accuracy;
+  if (acc < 10) setGPSBadge('ALTA PREC.', '129,199,132');
+  else if (acc < 50) setGPSBadge('BUENO', '79,195,247');
+  else setGPSBadge('APROX.', '255,183,77');
+
+  const btn = document.getElementById('btnGPS');
+  btn.textContent = '🔄 Actualizar GPS';
+  btn.disabled = false;
+
+  // Warn if no altitude
+  if (pos.coords.altitude === null) {
+    showGPSError('⚠️ GPS sin altitud. Ingrese la altura manualmente en el campo ALT de entrada manual.');
+  }
+}
+
+function onGPSError(err) {
+  gpsAttempts++;
+  const btn = document.getElementById('btnGPS');
+  btn.textContent = '🔄 Reintentar GPS';
+  btn.disabled = false;
+  document.getElementById('gpsStatusDot').classList.remove('active');
+  document.getElementById('gpsStatusTxt').textContent = 'GPS ✗';
+
+  let msg = '';
+  switch(err.code) {
+    case 1:
+      msg = '🔒 Permiso denegado.\n\n' +
+            '➡️ Brave: toque 🦁 en la barra → baje Shields temporalmente\n' +
+            '➡️ O: Configuración → Privacidad → Configuración del sitio → Ubicación → Permitir\n' +
+            '➡️ Use "✏️ Ingresar manual" para continuar sin GPS.';
+      setGPSBadge('DENEGADO', '239,83,80');
+      document.getElementById('gpsManual').classList.add('visible');
+      break;
+    case 2:
+      msg = '📡 Señal GPS no disponible. Intente al aire libre o use entrada manual.';
+      setGPSBadge('SIN SEÑAL', '255,183,77');
+      break;
+    case 3:
+      msg = '⏱️ Tiempo agotado. Reintentando con menor precisión…';
+      setGPSBadge('TIMEOUT', '255,183,77');
+      if (gpsAttempts === 1) {
+        setTimeout(() => {
+          navigator.geolocation.getCurrentPosition(
+            onGPSSuccess, onGPSError,
+            { enableHighAccuracy: false, timeout: 20000, maximumAge: 60000 }
+          );
+        }, 500);
+      }
+      break;
+    default:
+      msg = '❓ Error: ' + err.message + '\nUse entrada manual para continuar.';
+      setGPSBadge('ERROR', '239,83,80');
+  }
+  showGPSError(msg);
+}
+
+function onGPSErrorWatch(err) {
+  // Silent on watch errors (already handled by getCurrentPosition)
+}
+
+function updateGPSDisplay() {
+  const g = state.gps;
+  if (!g || !g.lat) return;
+  document.getElementById('gpsLat').textContent = g.lat.toFixed(7);
+  document.getElementById('gpsLon').textContent = g.lon.toFixed(7);
+  document.getElementById('gpsAlt').textContent =
+    g.alt !== null && g.alt !== undefined ? g.alt.toFixed(1) : '—*';
+  document.getElementById('gpsAcc').textContent = g.acc ? g.acc.toFixed(0) : '—';
+  if (g.time) {
+    const age = Math.round((Date.now() - new Date(g.time)) / 1000);
+    document.getElementById('gpsAge').textContent = age < 5 ? 'Ahora mismo' : `Hace ${age}s`;
+  }
+}
+
+function toggleManualGPS() {
+  const el = document.getElementById('gpsManual');
+  const btn = document.getElementById('btnToggleManual');
+  el.classList.toggle('visible');
+  btn.textContent = el.classList.contains('visible') ? '🔼 Ocultar entrada manual' : '✏️ Ingresar manual';
+}
+
+function aplicarManualGPS() {
+  const lat = parseFloat(document.getElementById('manLat').value);
+  const lon = parseFloat(document.getElementById('manLon').value);
+  const alt = parseFloat(document.getElementById('manAlt').value);
+
+  if (isNaN(lat) || isNaN(lon)) { showToast('Ingrese LAT y LON válidos', true); return; }
+  if (lat < -90 || lat > 90) { showToast('LAT debe estar entre -90 y 90', true); return; }
+  if (lon < -180 || lon > 180) { showToast('LON debe estar entre -180 y 180', true); return; }
+
+  state.gps = { lat, lon, alt: isNaN(alt) ? 0 : alt, acc: null, time: new Date(), manual: true };
+  updateGPSDisplay();
+  document.getElementById('gpsStatusDot').classList.add('active');
+  document.getElementById('gpsStatusTxt').textContent = 'GPS ✓';
+  setGPSBadge('MANUAL', '255,183,77');
+  hideGPSError();
+  document.getElementById('gpsManual').classList.remove('visible');
+  showToast(`Coordenadas manuales aplicadas ✓`);
+}
+
+// ═══════════════════════════════════════════════════════
+// IGAC API
+// ═══════════════════════════════════════════════════════
+async function buscarIGAC() {
+  if (!state.gps.lat) { showToast('Primero ingrese coordenadas', true); return; }
+
+  const btn = document.getElementById('btnIGAC');
+  btn.textContent = '⏳ Consultando…';
+  btn.disabled = true;
+  hideGPSError();
+
+  const lat = state.gps.lat, lon = state.gps.lon;
+  const url = `https://mapas.igac.gov.co/server/rest/services/geodesia/redgravimetrica/MapServer/1/query?` +
+    `geometry=${lon},${lat}` +
+    `&geometryType=esriGeometryPoint` +
+    `&inSR=4326` +
+    `&spatialRel=esriSpatialRelIntersects` +
+    `&distance=100000&units=esriSRUnit_Meter` +
+    `&outFields=Nomenc,Grav_mGal,STD_mGal,Orden,Lat,Long_,AltElips,MUNICIPIO,NomDpto,Ajuste,EstVert` +
+    `&returnGeometry=false&f=json`;
+
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 10000);
+    const res = await fetch(url, { signal: controller.signal });
+    clearTimeout(timeout);
+
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+
+    if (!data.features || data.features.length === 0) {
+      showToast('Sin vértices en 100 km — ingrese g IGAC manual', true);
+      btn.textContent = '🔍 Buscar vértice cercano';
+      btn.disabled = false;
+      return;
+    }
+
+    let closest = null, minDist = Infinity;
+    for (const f of data.features) {
+      const a = f.attributes;
+      if (!a.Lat || !a.Long_) continue;
+      const d = haversine(lat, lon, a.Lat, a.Long_);
+      if (d < minDist) { minDist = d; closest = a; }
+    }
+    if (!closest) { showToast('Sin coordenadas válidas', true); return; }
+
+    document.getElementById('igacNombre').textContent =
+      `${closest.Nomenc} — ${closest.NomDpto}, ${closest.MUNICIPIO}`;
+    document.getElementById('igacGrav').textContent = closest.Grav_mGal?.toFixed(3) + ' mGal';
+    document.getElementById('igacOrden').textContent = 'Orden ' + closest.Orden;
+    document.getElementById('igacDist').textContent = (minDist/1000).toFixed(1) + ' km';
+    document.getElementById('igacMun').textContent = closest.MUNICIPIO;
+    document.getElementById('igacAjuste').textContent = closest.Ajuste;
+    document.getElementById('igacStd').textContent = '±' + closest.STD_mGal?.toFixed(3);
+    document.getElementById('igacResult').classList.add('visible');
+    state._igacSelected = closest;
+    showToast(`Vértice: ${closest.Nomenc}`);
+
+  } catch(e) {
+    let msg = '';
+    if (e.name === 'AbortError') {
+      msg = 'Sin respuesta del IGAC (timeout).';
+    } else if (e.message.includes('Failed to fetch') || e.message.includes('NetworkError')) {
+      msg = 'Sin acceso al servidor IGAC.\nDesde archivo local (file://) el navegador bloquea esta consulta por seguridad (CORS).\nIngrese el valor g IGAC manualmente.';
+    } else {
+      msg = 'Error: ' + e.message;
+    }
+    showGPSError('⚠️ IGAC: ' + msg);
+    // Auto-show manual IGAC input
+    document.getElementById('igacManualPanel').style.display = 'block';
+  }
+
+  btn.textContent = '🔍 Buscar vértice cercano';
+  btn.disabled = false;
+}
+
+function usarIGAC() {
+  if (!state._igacSelected) return;
+  state.gIGAC = state._igacSelected.Grav_mGal;
+  document.getElementById('gIGAC').value = state.gIGAC.toFixed(3);
+  showToast(`g IGAC = ${state.gIGAC.toFixed(3)} mGal aplicado ✓`);
+  saveState();
+}
+
+function openManualIGAC() {
+  const val = document.getElementById('gIGAC').value;
+  if (val) { state.gIGAC = parseFloat(val); saveState(); showToast('g IGAC guardado ✓'); }
+  else showToast('Ingrese un valor de g IGAC', true);
+}
+
+// ═══════════════════════════════════════════════════════
+// FORMULAS GEOFÍSICAS
+// ═══════════════════════════════════════════════════════
+function gravTeorica(latRad) {
+  // WGS84 normal gravity (closed-form approx used in field)
+  return 978031.846 * (1 + 0.00528895 * Math.sin(latRad)**2 + 0.000023462 * Math.sin(latRad)**4);
+}
+
+function corrAireLibre(h) { return 0.3086 * h; }
+
+function corrBouguer(h, rho) {
+  // -2π × G × ρ × h (in mGal), G=6.673e-11, ×1e5 para mGal
+  return -2 * Math.PI * 6.673e-6 * h * rho;
+}
+
+function horaDecimal(date) {
+  return date.getHours() + date.getMinutes()/60 + date.getSeconds()/3600;
+}
+
+function haversine(lat1, lon1, lat2, lon2) {
+  const R = 6371000;
+  const dLat = (lat2-lat1)*Math.PI/180;
+  const dLon = (lon2-lon1)*Math.PI/180;
+  const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)**2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+}
+
+// ═══════════════════════════════════════════════════════
+// PREVIEW CÁLCULOS
+// ═══════════════════════════════════════════════════════
+function previewCalcs(silent = false) {
+  const g = state.gps;
+  if (!g.lat) { if(!silent) showToast('Actualice el GPS primero', true); return; }
+
+  const now = new Date();
+  const hDec = horaDecimal(now);
+  const latRad = g.lat * Math.PI/180;
+  const lonRad = g.lon * Math.PI/180;
+  const alt = g.alt || 0;
+  const rho = state.campaign.densidad;
+
+  // Base reference
+  const bases = state.stations.filter(s => s.esBase);
+  const base0 = bases[0];
+  const deltaT = base0 ? hDec - base0.horaDecimal : 0;
+
+  document.getElementById('calcLatRad').textContent = latRad.toFixed(8);
+  document.getElementById('calcLonRad').textContent = lonRad.toFixed(8);
+  document.getElementById('calcHora').textContent = hDec.toFixed(6);
+  document.getElementById('calcTiempo').textContent = base0 ? deltaT.toFixed(6) : 'Sin base aún';
+  document.getElementById('calcGTeorica').textContent = gravTeorica(latRad).toFixed(6);
+  document.getElementById('calcCAL').textContent = corrAireLibre(alt).toFixed(4);
+  document.getElementById('calcCB').textContent = corrBouguer(alt, rho).toFixed(6);
+  document.getElementById('calcDALT').textContent = base0 ? (alt - base0.alt).toFixed(1) : '—';
+
+  document.getElementById('calcPreview').style.display = 'grid';
+}
+
+// ═══════════════════════════════════════════════════════
+// TOMAR DATOS
+// ═══════════════════════════════════════════════════════
+function validarEntrada() {
+  if (!state.gps.lat) { showToast('Actualice el GPS primero', true); return false; }
+  const grav = parseFloat(document.getElementById('entGrav').value);
+  if (isNaN(grav)) { showToast('Ingrese lectura GRAV del CG-5', true); return false; }
+  const nombre = document.getElementById('entNombre').value.trim();
+  if (!nombre) { showToast('Ingrese nombre del punto', true); return false; }
+  return true;
+}
+
+function construirEstacion(esBase) {
+  const g = state.gps;
+  const now = new Date();
+  const hDec = horaDecimal(now);
+  const latRad = g.lat * Math.PI/180;
+  const lonRad = g.lon * Math.PI/180;
+  const alt = g.alt || 0;
+  const rho = state.campaign.densidad;
+  const grav = parseFloat(document.getElementById('entGrav').value);
+  const sd = parseFloat(document.getElementById('entSD').value) || 0;
+  const nombre = document.getElementById('entNombre').value.trim();
+
+  const base0 = state.stations.find(s => s.esBase);
+  const deltaT = base0 ? hDec - base0.horaDecimal : 0;
+  const dalt = base0 ? alt - base0.alt : 0;
+
+  return {
+    nombre, esBase,
+    lat: g.lat, lon: g.lon, alt,
+    dalt,
+    grav, sd,
+    latRad, lonRad,
+    horaDecimal: hDec,
+    horaStr: now.toTimeString().slice(0,8),
+    tiempo: deltaT,
+    gTeorica: gravTeorica(latRad),
+    cal: corrAireLibre(alt),
+    cb: corrBouguer(alt, rho),
+    timestamp: now.toISOString()
+  };
+}
+
+function tomarBase() {
+  if (!validarEntrada()) return;
+  const grav = parseFloat(document.getElementById('entGrav').value);
+  document.getElementById('modalGravVal').textContent = grav.toFixed(3);
+  openModal('modalBase');
+}
+
+function confirmarBase() {
+  closeModal('modalBase');
+  const st = construirEstacion(true);
+  state.stations.push(st);
+  recalcularDeriva();
+  saveState();
+  renderDeriva();
+  actualizarNombreSiguiente(st.nombre);
+  showToast(`Base ${st.nombre} registrada ✓`);
+  limpiarEntrada();
+}
+
+function tomarEstacion() {
+  if (!validarEntrada()) return;
+  const bases = state.stations.filter(s => s.esBase);
+  if (bases.length === 0) { showToast('Registre una BASE primero', true); return; }
+  if (!state.gIGAC) { showToast('Defina el valor g IGAC primero', true); return; }
+
+  const st = construirEstacion(false);
+  state.stations.push(st);
+  recalcularDeriva();
+  saveState();
+  renderDeriva();
+  actualizarNombreSiguiente(st.nombre);
+  showToast(`Estación ${st.nombre} registrada ✓`);
+  limpiarEntrada();
+}
+
+function actualizarNombreSiguiente(ultimo) {
+  // Auto-increment: P1.1 → P1.2
+  const match = ultimo.match(/^(.*?)(\d+)$/);
+  if (match) {
+    document.getElementById('entNombre').value = match[1] + (parseInt(match[2]) + 1);
+  }
+}
+
+function limpiarEntrada() {
+  document.getElementById('entGrav').value = '';
+  document.getElementById('entSD').value = '';
+  document.getElementById('calcPreview').style.display = 'none';
+}
+
+// ═══════════════════════════════════════════════════════
+// CÁLCULOS POST: DERIVA + ANOMALÍAS
+// ═══════════════════════════════════════════════════════
+function recalcularDeriva() {
+  const bases = state.stations.filter(s => s.esBase);
+  if (bases.length < 2) { state.deriva = null; return; }
+
+  const b0 = bases[0], b1 = bases[bases.length-1];
+  state.deriva = (b1.grav - b0.grav) / (b1.horaDecimal - b0.horaDecimal);
+  state.gIGAC = state.gIGAC || parseFloat(document.getElementById('gIGAC').value);
+}
+
+function calcularAnomalias(st) {
+  if (!state.gIGAC || !state.deriva) return st;
+
+  const b0 = state.stations.find(s => s.esBase);
+  if (!b0) return st;
+
+  // Corrección de deriva
+  const corr = state.deriva * st.tiempo;
+  const datoCorr = st.grav - corr;
+
+  // Gravedad absoluta
+  const gravAbs = st.esBase && st === b0
+    ? state.gIGAC
+    : state.gIGAC + (datoCorr - (b0.grav)); // simplified: relative to base corrected
+
+  // Anomalías
+  const anomAL = gravAbs + st.cal; // g_abs + CAL (intermediate)
+  const anomBS = gravAbs - st.gTeorica + st.cal + st.cb;
+
+  return { ...st, corr, datoCorr, gravAbs, anomAL, anomBS };
+}
+
+function renderDeriva() {
+  const card = document.getElementById('deriveCard');
+  const bases = state.stations.filter(s => s.esBase);
+  if (bases.length >= 2 && state.deriva !== null) {
+    card.style.display = 'block';
+    document.getElementById('deriveConst').textContent = state.deriva.toFixed(6);
+    document.getElementById('deriveB0').textContent = bases[0].nombre;
+    document.getElementById('deriveB1').textContent = bases[bases.length-1].nombre;
+  } else {
+    card.style.display = 'none';
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+// TABLE
+// ═══════════════════════════════════════════════════════
+function renderTable() {
+  const container = document.getElementById('tableContainer');
+  const count = document.getElementById('countBadge');
+  count.textContent = state.stations.length + ' puntos';
+
+  if (state.stations.length === 0) {
+    container.innerHTML = '<div class="empty"><div class="ico">🗺️</div>Aún no hay estaciones registradas.<br>Ve a Captura para comenzar.</div>';
+    return;
+  }
+
+  const stWithCalcs = state.stations.map(s => calcularAnomalias(s));
+
+  const cols = [
+    { k:'nombre', l:'Punto' },
+    { k:'lat', l:'LAT (°)', f: v=>v?.toFixed(7) },
+    { k:'lon', l:'LON (°)', f: v=>v?.toFixed(7) },
+    { k:'alt', l:'ALT (m)', f: v=>v?.toFixed(1) },
+    { k:'dalt', l:'DALT', f: v=>v?.toFixed(0) },
+    { k:'grav', l:'GRAV (mGal)', f: v=>v?.toFixed(3) },
+    { k:'sd', l:'SD', f: v=>v?.toFixed(3) },
+    { k:'latRad', l:'Lat rad', f: v=>v?.toFixed(7) },
+    { k:'lonRad', l:'Lon rad', f: v=>v?.toFixed(7) },
+    { k:'horaStr', l:'Hora' },
+    { k:'horaDecimal', l:'Hora dec', f: v=>v?.toFixed(6) },
+    { k:'tiempo', l:'Δt (h)', f: v=>v?.toFixed(6) },
+    { k:'corr', l:'Corr. deriva', f: v=>fmt(v) },
+    { k:'datoCorr', l:'Dato corr.', f: v=>fmt(v) },
+    { k:'gravAbs', l:'g Absoluta', f: v=>fmt(v) },
+    { k:'gTeorica', l:'g Teórica', f: v=>v?.toFixed(6) },
+    { k:'cal', l:'Corr AL', f: v=>v?.toFixed(4) },
+    { k:'anomAL', l:'Anom AL', f: v=>fmt(v) },
+    { k:'cb', l:'Corr Bouguer', f: v=>v?.toFixed(6) },
+    { k:'anomBS', l:'Anom BS', f: v=>fmt(v) },
+  ];
+
+  function fmt(v) {
+    if (v === undefined || v === null) return '—';
+    return v.toFixed(6);
+  }
+
+  let html = '<div class="table-wrap"><table><thead><tr>';
+  for (const c of cols) html += `<th>${c.l}</th>`;
+  html += '</tr></thead><tbody>';
+
+  for (const s of stWithCalcs) {
+    html += `<tr class="${s.esBase ? 'base-row' : ''}">`;
+    for (const c of cols) {
+      const val = s[c.k];
+      let txt = c.f ? c.f(val) : (val ?? '—');
+      const isNeg = typeof val === 'number' && val < 0;
+      const cls = isNeg && c.k !== 'lon' && c.k !== 'lonRad' && c.k !== 'dalt' ? ' class="neg"' : '';
+      html += `<td${cls}>${txt}</td>`;
+    }
+    html += '</tr>';
+  }
+
+  html += '</tbody></table></div>';
+  html += `<p class="small" style="margin-top:8px; text-align:center">
+    Deslice horizontalmente para ver todas las columnas. 
+    <span class="badge badge-base">★ BASE</span> en amarillo.
+    ${state.deriva ? '✅ Derive calculada' : '⚠️ Registre 2+ bases para calcular deriva'}
+  </p>`;
+
+  container.innerHTML = html;
+}
+
+// ═══════════════════════════════════════════════════════
+// EXPORT CSV
+// ═══════════════════════════════════════════════════════
+function exportarCSV() {
+  if (state.stations.length === 0) { showToast('Sin datos para exportar', true); return; }
+
+  const stWithCalcs = state.stations.map(s => calcularAnomalias(s));
+
+  const headers = [
+    'Punto','LAT','LONG','ALT','DALT','GRAV','SD',
+    'latitudrad','longitudrad','Hora','HoraDecimal','tiempo',
+    'Correccion_mgal','Dato_corregido_mgal','GravedadAbsoluta','GravedadTeorica',
+    'CorreccionAireLibre','Anomalia_aire_libre','CorreccionBouguer','Anomalia_bouguer_simple',
+    'Timestamp','EsBase'
+  ];
+
+  const rows = stWithCalcs.map(s => [
+    s.nombre, s.lat, s.lon, s.alt, s.dalt, s.grav, s.sd,
+    s.latRad, s.lonRad, s.horaStr, s.horaDecimal, s.tiempo,
+    s.corr ?? '', s.datoCorr ?? '', s.gravAbs ?? '', s.gTeorica,
+    s.cal, s.anomAL ?? '', s.cb, s.anomBS ?? '',
+    s.timestamp, s.esBase ? 'BASE' : ''
+  ]);
+
+  let csv = headers.join(',') + '\n';
+  for (const r of rows) {
+    csv += r.map(v => {
+      if (v === null || v === undefined) return '';
+      if (typeof v === 'number') return v.toFixed(6);
+      return `"${String(v).replace(/"/g, '""')}"`;
+    }).join(',') + '\n';
+  }
+
+  // Metadata block
+  csv += `\n# Campaña: ${state.campaign.name}\n`;
+  csv += `# Operador: ${state.campaign.operador}\n`;
+  csv += `# Densidad (kg/m³): ${state.campaign.densidad}\n`;
+  csv += `# g IGAC base (mGal): ${state.gIGAC ?? '—'}\n`;
+  csv += `# Constante Deriva (mGal/h): ${state.deriva?.toFixed(9) ?? '—'}\n`;
+  csv += `# Modelo teórico: ${state.campaign.modelo.toUpperCase()}\n`;
+  csv += `# Exportado: ${new Date().toISOString()}\n`;
+
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${state.campaign.name}_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('CSV exportado ✓');
+}
+
+// ═══════════════════════════════════════════════════════
+// CONFIG
+// ═══════════════════════════════════════════════════════
+function saveCampaignConfig() {
+  state.campaign.name = document.getElementById('cfgName').value || 'Campaña_01';
+  state.campaign.densidad = parseFloat(document.getElementById('cfgDensidad').value) || 2670;
+  state.campaign.modelo = document.getElementById('cfgModelo').value;
+  state.campaign.operador = document.getElementById('cfgOperador').value;
+  document.getElementById('campaignName').textContent = state.campaign.name;
+  saveState();
+  showToast('Configuración guardada ✓');
+}
+
+// ═══════════════════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════════════════
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function confirmarLimpiar() { openModal('modalLimpiar'); }
+function limpiarCampana() {
+  state.stations = [];
+  state.gIGAC = null;
+  state.deriva = null;
+  state._igacSelected = null;
+  saveState();
+  closeModal('modalLimpiar');
+  renderDeriva();
+  document.getElementById('igacResult').classList.remove('visible');
+  document.getElementById('gIGAC').value = '';
+  showToast('Nueva campaña iniciada');
+}
+
+let toastTimer;
+function showToast(msg, isError = false) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (isError ? ' error' : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// ═══════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════
+document.getElementById('campaignName').textContent = state.campaign.name;
+document.getElementById('cfgName').value = state.campaign.name;
+document.getElementById('cfgDensidad').value = state.campaign.densidad;
+document.getElementById('cfgOperador').value = state.campaign.operador || '';
+if (state.gIGAC) document.getElementById('gIGAC').value = state.gIGAC;
+renderDeriva();
+updateGPSDisplay();
+setInterval(updateGPSDisplay, 5000);
+// No auto-start GPS — user must press button to trigger permission dialog
+</script>
+</body>
+</html>
